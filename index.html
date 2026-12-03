@@ -6,112 +6,253 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Terén ČR">
-<meta name="theme-color" content="#0d1117">
-<title>Terénní simulátor ČR v4 (LIDAR vrstva s překrytím + výškopisný filtr)</title>
+<meta name="apple-mobile-web-app-title" content="TERENITY">
+<meta name="theme-color" content="#0a0f16">
+<title>TERENITY – Terénní a 3D mapový simulátor ČR</title>
 <style>
-:root{--bg:#0d1117;--pn:rgba(17,23,30,.95);--bd:#2c3846;--tx:#e6edf3;--mu:#8b98a5;--ac:#4fc3f7;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sh:260px}
+:root{
+ --bg:#0a0f16;--bg2:#0d141d;--pn:rgba(15,22,32,.88);--pnsolid:#111924;--bd:#223246;--bd2:#2f445e;
+ --tx:#eaf2f9;--mu:#8fa0b3;--ac:#35c0e8;--ac2:#4fc3f7;--acd:#0e7fa8;--violet:#8b7bff;
+ --ok:#3ddc8a;--warn:#ffb74d;--danger:#ef5350;
+ --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+ --sh:260px;--sw:410px;--r-lg:18px;--r-md:12px;--r-sm:9px;
+ --shadow-1:0 2px 12px rgba(0,0,0,.38);--shadow-2:0 12px 36px rgba(0,0,0,.52);
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
-#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;letter-spacing:.1px}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;background:radial-gradient(ellipse at 50% 0%,#101a26 0%,var(--bg) 70%)}
 button,select,input{font:inherit;color:var(--tx)}
-button{background:#1f2a36;border:1px solid var(--bd);border-radius:10px;padding:8px 12px;min-height:44px;touch-action:manipulation;cursor:pointer}
-button.on,button:active{background:#0b5f86;border-color:var(--ac)}
-input[type=date],input[type=number],input[type=text],select{background:#1a232d;border:1px solid var(--bd);border-radius:8px;padding:8px;min-height:40px;max-width:100%}
+button{background:linear-gradient(180deg,#223040,#192430);border:1px solid var(--bd);border-radius:var(--r-md);padding:9px 13px;min-height:42px;touch-action:manipulation;cursor:pointer;font-weight:600;font-size:13px;transition:transform .12s,background .15s,border-color .15s,box-shadow .15s;box-shadow:0 1px 0 rgba(255,255,255,.04) inset}
+button:hover{border-color:var(--bd2)}
+button:active{transform:scale(.96)}
+button.on,button:active{background:linear-gradient(180deg,#0f7fa8,#0b6488);border-color:var(--ac);color:#fff;box-shadow:0 0 0 1px rgba(53,192,232,.35),0 4px 14px rgba(20,140,180,.3)}
+input[type=date],input[type=number],input[type=text],select{background:#121b26;border:1px solid var(--bd);border-radius:var(--r-sm);padding:9px 10px;min-height:42px;max-width:100%;transition:border-color .15s}
+input[type=date]:focus,input[type=number]:focus,input[type=text]:focus,select:focus{outline:none;border-color:var(--ac)}
 input[type=range]{width:100%;min-height:34px;accent-color:var(--ac)}
-#top{position:fixed;left:0;right:0;top:0;padding:calc(6px + var(--sat)) 8px 4px;display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:4}
-#tabs{display:flex;gap:4px;pointer-events:auto}
-#tabs button{flex:1;padding:6px 2px;font-size:12.5px;background:var(--pn)}
-#tabs button.on{background:#0b5f86}
-#status{pointer-events:auto;background:var(--pn);border:1px solid var(--bd);border-radius:10px;padding:6px 10px;font-size:12.5px;min-height:38px}
-#status b{color:var(--ac)}
-#fabs{position:fixed;right:8px;bottom:calc(var(--sh) + 10px);display:flex;flex-direction:column;gap:6px;z-index:4}
-#fabs button{width:46px;padding:0;background:var(--pn);font-size:20px}
-#scalebar{position:fixed;left:10px;bottom:calc(var(--sh) + 10px);font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none;z-index:4}
-#scalebar i{display:block;height:5px;border:2px solid #fff;border-top:none;margin-top:2px;box-shadow:0 0 2px #000}
-#busy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--pn);padding:10px 16px;border-radius:12px;border:1px solid var(--bd);display:none;pointer-events:none;z-index:25}
-#toast{position:fixed;left:50%;bottom:calc(var(--sh) + 70px);transform:translateX(-50%);background:#263445;border:1px solid var(--ac);padding:9px 14px;border-radius:12px;max-width:90%;display:none;text-align:center;z-index:30}
-#sheet{position:fixed;left:0;right:0;bottom:0;background:var(--pn);border-top:1px solid var(--bd);border-radius:16px 16px 0 0;max-height:48vh;overflow-y:auto;padding:0 12px calc(10px + var(--sab));touch-action:pan-y;-webkit-user-select:text;user-select:text;z-index:5}
-#sheet.min{max-height:34px;overflow:hidden}
-#grab{position:sticky;top:0;background:var(--pn);text-align:center;height:30px;line-height:30px;color:var(--mu);cursor:pointer;margin:0 -12px;z-index:2}
-section{display:none}
+
+/* ---------- top app bar & brand ---------- */
+#top{position:fixed;left:0;right:0;top:0;padding:calc(6px + var(--sat)) 8px 4px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:5}
+#topHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+#brand{pointer-events:auto;display:inline-flex;align-items:center;gap:9px;padding:4px 11px 4px 7px;background:var(--pn);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--bd);border-radius:14px;box-shadow:var(--shadow-1);cursor:pointer}
+#brand svg{width:24px;height:24px;flex:none}
+#brand .bt{font-weight:800;font-size:14px;letter-spacing:1.1px;background:linear-gradient(90deg,#ffffff 0%,#7ad8f5 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#brand .sub{font-size:10px;color:var(--mu);font-weight:600;letter-spacing:.4px;display:none}
+
+/* ---------- vyhledávání místa ---------- */
+#searchBox{pointer-events:auto;position:relative;flex:1;max-width:340px;display:flex;align-items:center}
+#searchInp{width:100%;min-height:36px;height:36px;padding:6px 34px 6px 30px;font-size:13px;background:var(--pn);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--bd);border-radius:13px;box-shadow:var(--shadow-1)}
+#searchInp::placeholder{color:var(--mu)}
+#searchIco{position:absolute;left:10px;font-size:13px;color:var(--mu);pointer-events:none}
+#searchClr{position:absolute;right:4px;min-height:28px;height:28px;width:28px;padding:0;background:transparent;border:none;box-shadow:none;color:var(--mu);font-size:14px;display:none}
+#searchRes{position:absolute;top:40px;left:0;right:0;background:var(--pnsolid);border:1px solid var(--bd2);border-radius:14px;box-shadow:var(--shadow-2);max-height:260px;overflow-y:auto;z-index:40;display:none}
+.sr-item{padding:9px 12px;border-bottom:1px solid var(--bd);cursor:pointer;font-size:12.5px;transition:background .12s}
+.sr-item:last-child{border-bottom:none}
+.sr-item:hover{background:#182433}
+.sr-item b{display:block;color:var(--tx);font-size:13px}
+.sr-item small{color:var(--mu);font-size:11px}
+
+/* ---------- tabs ---------- */
+#tabs{display:flex;gap:3px;pointer-events:auto;background:var(--pn);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border:1px solid var(--bd);border-radius:16px;padding:4px;box-shadow:var(--shadow-1)}
+#tabs button{flex:1;padding:7px 2px;font-size:12px;background:transparent;border:none;border-radius:12px;min-height:40px;box-shadow:none;color:var(--mu);font-weight:600;white-space:nowrap}
+#tabs button.on{background:linear-gradient(180deg,#1178a0,#0a5f82);color:#fff;box-shadow:0 2px 10px rgba(17,120,160,.5)}
+
+/* ---------- přehledný status + počasí box ---------- */
+#status{pointer-events:auto;background:var(--pn);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border:1px solid var(--bd);border-radius:14px;padding:8px 11px;font-size:12.5px;box-shadow:var(--shadow-1)}
+.st-grid{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.st-loc{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--tx);flex-wrap:wrap}
+.st-pill{display:inline-flex;align-items:center;gap:4px;background:#131e2b;border:1px solid var(--bd);border-radius:8px;padding:2px 7px;font-size:11.5px;color:#d6e4f0}
+.st-pill b{color:var(--ac2);font-weight:700}
+.st-wx{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;padding-top:5px;border-top:1px solid rgba(34,50,70,.75)}
+.wx-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(18,29,42,.95);border:1px solid var(--bd);border-radius:8px;padding:2px 8px;font-size:11.5px;color:#dce8f3}
+.wx-chip b{color:#fff}
+
+/* ---------- floating controls ---------- */
+#fabs{position:fixed;right:10px;bottom:calc(var(--sh) + 12px);display:flex;flex-direction:column;gap:7px;z-index:5}
+#fabs button{width:46px;height:46px;padding:0;background:var(--pn);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:19px;border-radius:14px;box-shadow:var(--shadow-1);display:flex;align-items:center;justify-content:center}
+#fabs button.gps-active{border-color:#4285f4;background:linear-gradient(180deg,#1b3b64,#132a47);box-shadow:0 0 0 1px rgba(66,133,244,.45),0 4px 14px rgba(66,133,244,.35)}
+#scalebar{position:fixed;left:12px;bottom:calc(var(--sh) + 12px);font-size:11px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none;z-index:4;font-weight:600}
+#scalebar i{display:block;height:5px;border:2px solid #fff;border-top:none;margin-top:2px;box-shadow:0 0 2px #000;border-radius:0 0 2px 2px}
+#busy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--pnsolid);padding:12px 18px;border-radius:var(--r-md);border:1px solid var(--bd);display:none;pointer-events:none;z-index:25;box-shadow:var(--shadow-2);font-weight:600}
+#toast{position:fixed;left:50%;bottom:calc(var(--sh) + 74px);transform:translateX(-50%);background:#1b2a3a;border:1px solid var(--ac);padding:10px 16px;border-radius:14px;max-width:90%;display:none;text-align:center;z-index:30;box-shadow:var(--shadow-2);font-weight:600}
+
+/* ---------- vlastní průhledný tooltip při najetí na tlačítko ---------- */
+#hoverTip{position:fixed;z-index:60;pointer-events:none;background:rgba(13,20,30,.82);backdrop-filter:blur(12px) saturate(140%);-webkit-backdrop-filter:blur(12px) saturate(140%);border:1px solid rgba(79,195,247,.38);color:#eaf2f9;padding:7px 11px;border-radius:10px;font-size:12px;line-height:1.35;max-width:250px;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateY(3px);transition:opacity .14s ease,transform .14s ease}
+#hoverTip.show{opacity:1;transform:translateY(0)}
+#hoverTip b{display:block;color:var(--ac2);font-size:12px;margin-bottom:2px}
+
+/* ---------- bottom sheet / right sidebar ---------- */
+#sheet{position:fixed;left:0;right:0;bottom:0;background:var(--pn);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-top:1px solid var(--bd);border-radius:20px 20px 0 0;max-height:48vh;overflow-y:auto;overflow-x:hidden;padding:0 14px calc(12px + var(--sab));touch-action:pan-y;-webkit-user-select:text;user-select:text;z-index:6;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#sheet.min{max-height:36px;overflow:hidden}
+#sheet::-webkit-scrollbar{width:7px}
+#sheet::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:6px}
+#grab{position:sticky;top:0;background:var(--pn);text-align:center;height:32px;line-height:32px;color:var(--mu);cursor:pointer;margin:0 -14px;z-index:2;font-size:12px;letter-spacing:.3px}
+#grab::before{content:'';display:block;width:36px;height:4px;border-radius:3px;background:var(--bd2);margin:5px auto 0}
+section{display:none;width:100%}
 body[data-m="1"] section[data-m="1"],body[data-m="2"] section[data-m="2"],body[data-m="3"] section[data-m="3"],body[data-m="4"] section[data-m="4"],body[data-m="5"] section[data-m="5"]{display:block}
-.row{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
-.row>*{flex:0 1 auto}.row>.grow{flex:1 1 120px}
-.info{font-size:13px;margin:6px 0;color:#cfd8e0}
-.big{font-size:22px;font-weight:600;min-width:62px}
-.st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
-.st div{background:#1a232d;border-radius:8px;padding:6px 8px;font-size:11.5px;color:var(--mu)}
-.st b{display:block;font-size:15px;color:var(--tx)}
-canvas.ch{width:100%;display:block;background:#10161d;border-radius:8px;margin:6px 0;touch-action:none}
-label{display:block;margin:6px 0;font-size:13px}label.chk{display:flex;gap:8px;align-items:center}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
-.lg{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
-#settings{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;overflow-y:auto;padding:calc(10px + var(--sat)) 10px calc(10px + var(--sab));-webkit-user-select:text;user-select:text}
-#settings[hidden]{display:none}
-.card{background:#121a22;border:1px solid var(--bd);border-radius:14px;padding:12px;max-width:620px;margin:0 auto}
-.card h3{margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
-.card h4{margin:14px 0 4px;color:var(--ac)}
-.note{font-size:12px;color:#ffb74d;background:#2a2112;border-radius:8px;padding:8px;margin:8px 0}
-.bar{height:10px;background:#1a232d;border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:var(--ac)}
-.reg{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--bd);padding:6px 0;font-size:12.5px}
-.reg button{min-height:36px;padding:4px 10px}
-.badge{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11px;background:#1b3348;color:var(--ac);border:1px solid #2b4c6b}
-.chips{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
-.chip{background:#1a232d;border:1px solid var(--bd);border-radius:16px;padding:4px 10px;font-size:12px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:4px}
-.chip.on{background:#123c56;border-color:var(--ac);color:#fff}
-.wp-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#161f29;border:1px solid var(--bd);border-radius:10px;padding:7px 9px;margin:5px 0;font-size:12.5px}
-.wp-item button{min-height:34px;padding:4px 9px;font-size:12px}
+
+/* ---------- generic layout bits ---------- */
+.row{display:flex;gap:7px;align-items:center;margin:7px 0;flex-wrap:wrap;width:100%}
+.row>*{flex:0 1 auto;min-width:0}.row>.grow{flex:1 1 110px;min-width:0}
+.info{font-size:13px;margin:7px 0;color:#c3ced9;word-wrap:break-word}
+.big{font-size:23px;font-weight:700;min-width:62px;letter-spacing:.3px}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
+.st div{background:#121b26;border:1px solid var(--bd);border-radius:var(--r-sm);padding:7px 9px;font-size:11px;color:var(--mu)}
+.st b{display:block;font-size:16px;color:var(--tx);margin-top:1px}
+canvas.ch{width:100%;display:block;background:#0c131c;border:1px solid var(--bd);border-radius:var(--r-sm);margin:7px 0;touch-action:none}
+label{display:block;margin:7px 0;font-size:13px;color:#dbe4ec}label.chk{display:flex;gap:9px;align-items:center}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac);flex:none}
+.lg{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:4px}
+.sec-card{background:rgba(18,27,38,.72);border:1px solid var(--bd);border-radius:14px;padding:10px 11px;margin:8px 0;width:100%}
+.wp-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#121b26;border:1px solid var(--bd);border-radius:var(--r-sm);padding:9px 11px;margin:6px 0;font-size:12.5px;width:100%;overflow:hidden}
+.wp-item>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wp-item>span:last-child{display:flex;gap:5px;flex:none}
+.wp-item button{min-height:34px;padding:5px 9px;font-size:12px}
+
+/* ---------- settings & onboarding modal ---------- */
+.modal-bg{position:fixed;inset:0;background:rgba(4,7,11,.74);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:35;overflow-y:auto;padding:calc(12px + var(--sat)) 12px calc(12px + var(--sab));-webkit-user-select:text;user-select:text;display:flex;align-items:flex-start;justify-content:center}
+.modal-bg[hidden]{display:none}
+.card{background:var(--pnsolid);border:1px solid var(--bd);border-radius:var(--r-lg);padding:18px;width:100%;max-width:640px;margin:auto;box-shadow:var(--shadow-2)}
+.card h3{margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.card h3 button{min-height:36px;padding:4px 12px}
+.card h4{margin:16px 0 6px;color:var(--ac2);font-size:12.5px;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--bd);padding-bottom:5px}
+.note{font-size:12px;color:#ffcc80;background:#2a2112;border:1px solid #4a3a1a;border-radius:var(--r-sm);padding:9px 10px;margin:8px 0}
+.bar{height:10px;background:#121b26;border-radius:6px;overflow:hidden;margin:7px 0;border:1px solid var(--bd)}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acd),var(--ac));transition:width .2s}
+.reg{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--bd);padding:8px 0;font-size:12.5px}
+.reg button{min-height:36px;padding:5px 11px}
+.badge{display:inline-block;padding:2px 8px;border-radius:7px;font-size:11px;background:#123246;color:var(--ac2);border:1px solid #1e4a63;font-weight:700}
+
+/* průvodce aplikací */
+.guide-grid{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+.guide-step{display:flex;gap:10px;align-items:flex-start;background:#131d29;border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.guide-ico{font-size:20px;line-height:1.2;flex:none;margin-top:1px}
+.guide-step b{display:block;color:var(--tx);font-size:13.5px;margin-bottom:2px}
+.guide-step p{margin:0;color:var(--mu);font-size:12.5px}
+
+/* =========================================================
+   DESKTOP / WIDE SCREEN
+   ========================================================= */
+@media (min-width:860px){
+ #brand .sub{display:inline}
+ #top{left:16px;right:auto;top:14px;width:auto;max-width:610px;padding:0}
+ #topHeader{justify-content:flex-start}
+ #searchBox{max-width:340px}
+ #tabs{padding:5px}
+ #tabs button{font-size:13px;padding:9px 13px;flex:0 0 auto;min-width:112px}
+ #status{max-width:610px}
+ #sheet{left:auto;top:14px;right:14px;bottom:14px;width:var(--sw);max-height:none;height:calc(100% - 28px);border-radius:var(--r-lg);box-shadow:var(--shadow-2);border:1px solid var(--bd);padding:12px 16px 16px}
+ #sheet.min{max-height:none;overflow-y:auto}
+ #grab{display:none}
+ section{padding-top:2px}
+ #fabs{right:auto;left:16px;bottom:16px}
+ #scalebar{left:74px;bottom:22px;top:auto}
+ #toast{bottom:28px}
+ .modal-bg{padding:36px 20px}
+ .guide-grid{grid-template-columns:1fr 1fr}
+}
+@media (min-width:860px) and (hover:hover){
+ button:hover{box-shadow:0 2px 10px rgba(0,0,0,.25)}
+}
 </style>
 </head>
 <body data-m="1">
 <canvas id="map"></canvas>
+
 <div id="top">
- <div id="tabs">
-  <button data-m="1" class="on">☀ Stín</button>
-  <button data-m="2">⛰ Výškopis</button>
-  <button data-m="3">👁 Viditelnost</button>
-  <button data-m="4">🌬 Závětří</button>
-  <button data-m="5">📌 Body</button>
+ <div id="topHeader">
+  <div id="brand" data-tip="TERENITY" data-tip-desc="Kliknutím otevřete stručného průvodce aplikací a tipy k ovládání.">
+   <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+     <linearGradient id="tGrad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4fc3f7"/>
+      <stop offset="100%" stop-color="#0e7fa8"/>
+     </linearGradient>
+    </defs>
+    <rect x="2" y="2" width="28" height="28" rx="8" fill="#101c2b" stroke="url(#tGrad)" stroke-width="2"/>
+    <path d="M6 21C10 15 13 13 16 13C19 13 22 16 26 21" stroke="#4fc3f7" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M8 24.5C11.5 20.5 14 19 16 19C18 19 20.5 20.5 24 24.5" stroke="#3ddc8a" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>
+    <circle cx="22.5" cy="9.5" r="2.3" fill="#ffd54f"/>
+   </svg>
+   <span class="bt">TERENITY</span>
+   <span class="sub">3D TERÉN &amp; LIDAR</span>
+  </div>
+
+  <div id="searchBox">
+   <span id="searchIco">🔍</span>
+   <input type="text" id="searchInp" placeholder="Hledat město, vrchol, hrad, místo…" autocomplete="off" data-tip="Vyhledávání místa" data-tip-desc="Zadejte název obce, hory, rozhledny nebo souřadnice a vyberte výsledek pro přesun mapy.">
+   <button id="searchClr" title="Vymazat hledání">✕</button>
+   <div id="searchRes"></div>
+  </div>
  </div>
- <div id="status">Klepněte na mapu pro výběr bodu.</div>
+
+ <div id="tabs">
+  <button data-m="1" class="on" data-tip="Režim Stín & Slunce" data-tip-desc="Simuluje dopad slunečních paprsků a stíny okolních kopců v libovolný den a hodinu.">☀ Stín</button>
+  <button data-m="2" data-tip="Režim Terén & LIDAR" data-tip-desc="Zobrazuje výškopis, ČÚZK LIDAR DMR 5G reliéf, satelitní ortofoto, sklony a výškový profil A–B.">⛰ Terén</button>
+  <button data-m="3" data-tip="Režim Viditelnost" data-tip-desc="Vypočítá přímou viditelnost z vybraného bodu nebo rozhledny až do 500 km (např. Alpy).">👁 Viditelnost</button>
+  <button data-m="4" data-tip="Režim Závětří" data-tip-desc="Určí návětrné a závětrné svahy podle směru větru – ideální pro hledání místa na bivak.">🌬 Závětří</button>
+  <button data-m="5" data-tip="Vlastní body (Waypointy)" data-tip-desc="Ukládání vlastních offline bodů (bivak, bunkr, parkování) s exportem a importem GPX/JSON.">📌 Body</button>
+ </div>
+
+ <div id="status">
+  <div class="st-loc">Klepněte na mapu pro výběr bodu.</div>
+ </div>
 </div>
+
 <div id="fabs">
- <button id="fZi" title="Přiblížit">＋</button>
- <button id="fZo" title="Oddálit">－</button>
- <button id="fGps" title="GPS">📍</button>
- <button id="fPan" title="Režim jednoho prstu">☝</button>
- <button id="fRe" title="Přepočítat grid zde">⟳</button>
- <button id="fSet" title="Nastavení">⚙</button>
+ <button id="fZi" data-tip="Přiblížit mapu" data-tip-desc="Přiblíží pohled na mapu blíže k terénu.">＋</button>
+ <button id="fZo" data-tip="Oddálit mapu" data-tip-desc="Oddálí pohled na mapu pro širší přehled krajiny.">－</button>
+ <button id="fGps" data-tip="Moje GPS poloha" data-tip-desc="Kliknutím zaměří vaši polohu z prohlížeče; dalším kliknutím modrý kruh GPS vypne.">📍</button>
+ <button id="fPan" data-tip="Režim dotyku (1 prst)" data-tip-desc="Přepíná na dotykovém displeji mezi výběrem bodu jedním klepnutím a posouváním mapy jedním prstem.">☝</button>
+ <button id="fRe" data-tip="Přepočítat výškový grid" data-tip-desc="Okamžitě stáhne a přepočítá výšková data pro aktuální výřez obrazovky.">⟳</button>
+ <button id="fSet" data-tip="Nastavení aplikace" data-tip-desc="Konfigurace mapových podkladů (Mapy.cz, OSM), popisků, vrstevnic, rozlišení gridu a offline krajů.">⚙</button>
 </div>
+
 <div id="scalebar"><span id="scTxt"></span><i id="scBar"></i></div>
 <div id="busy">Počítám výškový grid…</div>
 <div id="toast"></div>
+<div id="hoverTip"></div>
 
 <div id="sheet"><div id="grab">▾ panel ▾</div>
 
 <section data-m="1">
- <div class="row"><input type="date" id="date"><button id="now">Teď</button><button id="play">▶</button></div>
- <div class="row"><span class="big" id="tlabel">12:00</span><input class="grow" type="range" id="time" min="0" max="1439" value="720"></div>
+ <div class="row">
+  <input type="date" id="date" data-tip="Datum simulace" data-tip-desc="Zvolte den v roce pro výpočet dráhy slunce a délky stínů.">
+  <button id="now" data-tip="Aktuální čas" data-tip-desc="Nastaví simulaci na dnešní datum a právě probíhající minutu.">Teď</button>
+  <button id="play" data-tip="Přehrát pohyb slunce" data-tip-desc="Spustí plynulou animaci pohybu slunce a stínů během celého dne.">▶</button>
+ </div>
+ <div class="row"><span class="big" id="tlabel">12:00</span><input class="grow" type="range" id="time" min="0" max="1439" value="720" data-tip="Čas dne" data-tip-desc="Posuvníkem měníte denní dobu od 00:00 do 23:59."></div>
  <div class="info" id="sunInfo"></div>
  <canvas class="ch" id="hzCanvas" style="height:170px"></canvas>
  <div class="info" id="sunEvents">Klepněte na mapu → analýza horizontu a východu/západu slunce za okolní terén.</div>
 </section>
 
 <section data-m="2">
+ <div class="info" style="margin-top:0">Reliéf, LIDAR stínování a satelitní ortofoto ČÚZK v jedné vrstvě — ideální i pro hledání bunkrů a objektů v lese.</div>
+ <div class="row">
+  <label class="chk grow" style="margin:0"><input type="checkbox" id="satOn"> 🛰 Satelitní ortofoto (ČÚZK, zdarma)</label>
+  <span style="font-size:12px;color:var(--mu)">krytí <b id="satOpacV">55</b>%</span>
+ </div>
+ <input type="range" id="satOpac" min="0" max="100" step="5" value="55">
+ <div class="row">
+  <label class="grow" style="margin:0">Mapový podklad (cesty, obce, popisky)<select id="quickBasemap">
+   <option value="none">Žádný</option>
+   <option value="otm">OpenTopoMap</option>
+   <option value="osm">OpenStreetMap</option>
+   <option value="custom">Mapy.cz / Vlastní (URL v Nastavení)</option>
+  </select></label>
+ </div>
  <div class="row">
   <label class="chk grow" style="margin:0"><input type="checkbox" id="lidarOn" checked> ČÚZK LIDAR DMR 5G <small id="lidarStatus" style="font-size:11px"></small></label>
-  <select id="lidarStyle">
+ </div>
+ <select id="lidarStyle" style="width:100%">
    <option value="Default">Výchozí reliéf (ČÚZK)</option>
    <option value="GrayscaleHillshade">Stínovaný reliéf (DMR 5G)</option>
    <option value="MultidirectionalHillshade">Vícesměrné stínování</option>
    <option value="Slope">Sklonitost (ČÚZK)</option>
    <option value="Aspect">Expozice svahu</option>
   </select>
- </div>
  <div class="row">
   <label class="grow" style="margin:0">Překrytí LIDARu: <b id="lidarOpacV">75</b> %<input type="range" id="lidarOpac" min="0" max="100" step="5" value="75"></label>
-  <select id="lidarBlend" title="Režim prolnutí LIDAR vrstvy s výškopisem">
+  <select id="lidarBlend" data-tip="Režim prolnutí LIDARu" data-tip-desc="Určuje, jak se stínovaný reliéf spojí s barevným výškopisem nebo satelitní mapou.">
    <option value="source-over">Normální překrytí</option>
    <option value="multiply">Násobit (reliéf + barvy)</option>
    <option value="overlay">Kontrastní překrytí</option>
@@ -123,8 +264,12 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
  </div>
  <div class="st" id="stats"></div>
  <div class="row"><label class="chk grow" style="margin:0"><input type="checkbox" id="slopeMap"> Zvýraznit sklony od</label><select id="slopeThr"><option>25</option><option>30</option><option>35</option></select>°</div>
- <div class="row"><button id="setA">Klep = bod A</button><button id="setB">Klep = bod B</button><button id="clrAB">Zrušit A/B</button></div>
- <div class="info">Body A/B lze přetáhnout prstem. Aktivní: <b id="nextAB">A</b> <span id="profSrc" class="badge" hidden>LIDAR DMR 5G</span></div>
+ <div class="row">
+  <button id="setA" data-tip="Nastavit bod A" data-tip-desc="Další klepnutí do mapy umístí počáteční bod A výškového profilu.">Klep = bod A</button>
+  <button id="setB" data-tip="Nastavit bod B" data-tip-desc="Další klepnutí do mapy umístí koncový bod B výškového profilu.">Klep = bod B</button>
+  <button id="clrAB" data-tip="Vymazat body A a B" data-tip-desc="Odstraní body A a B i vykreslený výškový profil trasy.">Zrušit A/B</button>
+ </div>
+ <div class="info">Body A/B lze přetáhnout myší/prstem. Aktivní: <b id="nextAB">A</b> <span id="profSrc" class="badge" hidden>LIDAR DMR 5G</span></div>
  <canvas class="ch" id="profCanvas" style="height:150px"></canvas>
  <div class="info" id="profTip" style="min-height:18px"></div>
  <div class="info" id="profInfo">Klepněte na mapu a vyberte body A a B.</div>
@@ -132,12 +277,20 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
 
 <section data-m="3">
  <div class="row">
-  <select id="towerSel" class="grow"><option value="">— Vybrat rozhlednu v okolí —</option></select>
-  <button id="towerRefresh" title="Načíst rozhledny a objekty v okolí">🗼</button>
+  <select id="towerSel" class="grow" data-tip="Výběr rozhledny" data-tip-desc="Vybere rozhlednu v okolí a automaticky nastaví pozorovatele i výšku její ochozu."><option value="">— Vybrat rozhlednu v okolí —</option></select>
+  <button id="towerRefresh" data-tip="Načíst rozhledny v okolí" data-tip-desc="Vyhledá rozhledny v aktuálním výřezu mapy pro snadný výběr ze seznamu.">🗼</button>
  </div>
- <label>Výška pozorovatele / rozhledny nad terénem: <b id="obsV">1.8</b> m<input type="range" id="obsH" min="0" max="60" step="0.5" value="1.8"></label>
- <label>Výška cíle nad terénem: <b id="tgtV">1.5</b> m<input type="range" id="tgtH" min="0" max="100" step="0.5" value="1.5"></label>
- <label>Maximální dosah: <b id="rngV">3</b> km<input type="range" id="vsR" min="0.5" max="50" step="0.5" value="3"></label>
+ <label>Výška pozorovatele / rozhledny nad terénem: <b id="obsV">1.8</b> m<input type="range" id="obsH" min="0" max="400" step="1" value="1.8"></label>
+ <label>Výška cíle nad terénem: <b id="tgtV">1.5</b> m<input type="range" id="tgtH" min="0" max="400" step="1" value="1.5"></label>
+ <label>Maximální dosah: <b id="rngV">3</b> km<input type="range" id="vsR" min="0.5" max="500" step="0.5" value="3"></label>
+ <div class="row" id="vsRQuick">
+  <button data-r="3" data-tip="Dosah 3 km" data-tip-desc="Lokální viditelnost v bezprostředním okolí (3 km).">3 km</button>
+  <button data-r="15" data-tip="Dosah 15 km" data-tip-desc="Regionální rozhled do 15 km.">15 km</button>
+  <button data-r="50" data-tip="Dosah 50 km" data-tip-desc="Daleký rozhled z rozhleden a hřebenů (50 km).">50 km</button>
+  <button data-r="150" data-tip="Dosah 150 km" data-tip-desc="Mimořádná dohlednost přes celé pohoří (150 km).">150 km</button>
+  <button data-r="300" data-tip="Dosah 300 km" data-tip-desc="Extrémní dohlednost (300 km) – např. ze Šumavy na Alpy.">300 km</button>
+  <button data-r="500" data-tip="Dosah 500 km" data-tip-desc="Maximální teoretický dosah 500 km se započtením zakřivení Země a atmosférické refrakce.">500 km</button>
+ </div>
  <div class="info"><span class="lg" style="background:#4caf50"></span>viditelné <span class="lg" style="background:#e53935"></span>stíněné terénem</div>
  <div class="info" id="vsInfo">Klepnutím na mapu nebo výběrem rozhledny umístěte pozorovatele.</div>
 </section>
@@ -151,58 +304,55 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
  <label>Směr, ODKUD vítr vane: <b id="windV">270° (W)</b><input type="range" id="windR" min="0" max="360" step="1" value="270"></label>
  <div class="row" id="windQ"></div>
  <label>Dosah hledání návětrných překážek <select id="shDist"><option value="1000">1 km</option><option value="2000" selected>2 km</option><option value="4000">4 km</option></select></label>
- <div class="row"><button id="wxWind">Použít vítr z Open-Meteo</button></div>
+ <div class="row"><button id="wxWind" data-tip="Vítr z předpovědi počasí" data-tip-desc="Převezme aktuální směr větru pro vybraný bod ze služby Open-Meteo.">Použít vítr z Open-Meteo</button></div>
  <div class="info"><span class="lg" style="background:#ff7043"></span>návětří (svah čelí větru) <span class="lg" style="background:#42c878"></span>závětří (stínění hřebenem / odvrácený svah)</div>
  <div class="info" id="windInfo"></div>
 </section>
 
 <section data-m="5">
- <div class="info" style="margin-bottom:2px"><b>Filtr objektů v mapě (OSM + offline):</b></div>
- <div class="chips" id="poiFilters">
-  <button class="chip on" data-f="settlements">🏘 Města a obce</button>
-  <button class="chip on" data-f="peaks">▲ Vrcholy</button>
-  <button class="chip on" data-f="towers">🗼 Rozhledny</button>
-  <button class="chip on" data-f="ruins">🏰 Zříceniny a hrady</button>
-  <button class="chip on" data-f="underground">🕳 Jeskyně a podzemí</button>
-  <button class="chip on" data-f="waypoints">📌 Moje body</button>
- </div>
- <div class="row">
-  <button id="poiFetchNow" class="grow">🔄 Načíst objekty v okolí</button>
- </div>
- <h4 style="margin:10px 0 4px;color:var(--ac)">Vlastní offline body (Waypointy)</h4>
- <div class="row">
-  <input type="text" id="wpName" class="grow" placeholder="Název bodu (např. Bivak, Vchod, Auto…)">
-  <select id="wpCat">
-   <option value="camp">⛺ Bivak / tábořiště</option>
-   <option value="bunker">🛡 Bunkr / podzemí</option>
-   <option value="car">🚗 Parkování / start</option>
-   <option value="view">👁 Výhled / místo</option>
-   <option value="water">💧 Voda / pramen</option>
-  </select>
- </div>
- <div class="row">
-  <input type="text" id="wpNote" class="grow" placeholder="Poznámka (volitelné)">
-  <button id="wpAddSel">＋ Uložit vybraný bod</button>
-  <button id="wpAddGps" title="Uložit aktuální GPS polohu">📍 GPS</button>
- </div>
- <div class="row">
-  <button id="wpExport">⬇ Export GPX / JSON</button>
-  <button id="wpImportBtn">⬆ Import</button>
-  <input type="file" id="wpImportFile" accept=".json,.gpx" hidden>
+ <div class="sec-card">
+  <div style="font-weight:700;color:var(--ac2);font-size:13.5px;margin-bottom:6px">Vlastní offline body (Waypointy)</div>
+  <div class="row">
+   <input type="text" id="wpName" class="grow" placeholder="Název bodu (např. Bivak, Vchod, Auto…)">
+   <select id="wpCat" style="max-width:165px">
+    <option value="camp">⛺ Bivak / tábořiště</option>
+    <option value="bunker">🛡 Bunkr / podzemí</option>
+    <option value="car">🚗 Parkování / start</option>
+    <option value="view">👁 Výhled / místo</option>
+    <option value="water">💧 Voda / pramen</option>
+   </select>
+  </div>
+  <div class="row">
+   <input type="text" id="wpNote" class="grow" placeholder="Poznámka (volitelné)">
+  </div>
+  <div class="row">
+   <button id="wpAddSel" class="grow" data-tip="Uložit vybraný bod" data-tip-desc="Uloží bod označený růžovým špendlíkem na mapě do offline seznamu.">＋ Uložit vybraný bod</button>
+   <button id="wpAddGps" data-tip="Uložit GPS polohu" data-tip-desc="Uloží vaši aktuální polohu ze satelitu GPS jako nový waypoint.">📍 Uložit GPS</button>
+  </div>
+  <div class="row" style="margin-bottom:0">
+   <button id="wpExport" class="grow" data-tip="Exportovat waypointy" data-tip-desc="Stáhne všechny uložené vlastní body jako univerzální GPX soubor.">⬇ Export GPX</button>
+   <button id="wpImportBtn" class="grow" data-tip="Importovat waypointy" data-tip-desc="Nahraje body ze souboru GPX nebo JSON do vaší mapy.">⬆ Import GPX/JSON</button>
+   <input type="file" id="wpImportFile" accept=".json,.gpx" hidden>
+  </div>
  </div>
  <div id="wpList"></div>
 </section>
 </div>
 
-<div id="settings" hidden><div class="card">
- <h3>Nastavení <button id="closeSet">✕</button></h3>
- <h4>Mapa, popisky a LIDAR</h4>
- <label class="chk"><input type="checkbox" id="labelsOn"> Zobrazit popisky v mapě (města, vrcholy, rozhledny, zříceniny, podzemí, waypointy)</label>
- <label>Podkladová mapa (cesty, vodstvo) <select id="basemap"><option value="none">Žádná</option><option value="otm">OpenTopoMap</option><option value="osm">OpenStreetMap</option></select></label>
- <label>Neprůhlednost podkladu: <b id="opacV"></b> %<input type="range" id="opac" min="0" max="80" step="5"></label>
+<!-- MODÁLNÍ OKNO NASTAVENÍ -->
+<div id="settings" class="modal-bg" hidden><div class="card">
+ <h3>Nastavení TERENITY <button id="closeSet" data-tip="Zavřít nastavení" data-tip-desc="Uloží a zavře okno nastavení.">✕</button></h3>
+ <h4>Mapa, Mapy.cz a popisky</h4>
+ <label class="chk"><input type="checkbox" id="labelsOn"> Zobrazit vlastní popisky v mapě (města, vrcholy, rozhledny, zříceniny, podzemí, waypointy)</label>
+ <label>Podkladová mapa (cesty, obce, vodstvo, rozhledny) <select id="basemap"><option value="none">Žádná</option><option value="otm">OpenTopoMap</option><option value="osm">OpenStreetMap</option><option value="custom">Mapy.cz / Vlastní (URL níže)</option></select></label>
+ <label>URL šablona pro Mapy.cz / vlastní dlaždice (musí obsahovat {z} {x} {y})<br><input type="text" id="customTileUrl" placeholder="https://api.mapy.com/v1/maptiles/outdoor/256/{z}/{x}/{y}?apikey=VÁŠ_KLÍČ"></label>
+ <div class="note"><b>Tip pro Mapy.cz:</b> Mapy.cz v2 používá vrstvu <code>outdoor</code>, <code>basic</code> nebo <code>winter</code> (obsahuje názvy obcí, turistické trasy i rozhledny přímo v mapě). Pokud používáte podklad Mapy.cz, můžete vypnout zaškrtávací políčko „Zobrazit vlastní popisky v mapě“ výše, aby se popisky nezdvojovaly.</div>
+ <label>Neprůhlednost podkladové mapy: <b id="opacV"></b> %<input type="range" id="opac" min="0" max="100" step="5"></label>
  <label>Vrstevnice <select id="contour"><option value="0">vypnuto</option><option value="10">po 10 m</option><option value="20">po 20 m</option><option value="50">po 50 m</option></select></label>
  <label>Rozlišení výpočetního gridu <select id="gridN"><option value="240">240 × 240 (rychlé)</option><option value="288">288 × 288</option><option value="320">320 × 320 (detailní)</option></select></label>
  <label class="chk"><input type="checkbox" id="autoGrid"> Automaticky přepočítat grid po posunu / zoomu</label>
+ <h4>Průvodce a nápověda</h4>
+ <div class="row"><button id="openGuideBtn">📖 Zobrazit úvodního průvodce aplikací</button></div>
  <h4>Offline režim</h4>
  <label class="chk"><input type="checkbox" id="offline"> Offline režim (jen IndexedDB / .hgt, žádná síť)</label>
  <div class="row"><select id="regSel" class="grow"></select><select id="regZ"><option value="11">zoom 11</option><option value="12" selected>zoom 12</option></select></div>
@@ -210,7 +360,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
  <div class="row"><button id="regDl">Stáhnout kraj + objekty (offline)</button><button id="regCancel" hidden>Zrušit</button></div>
  <div class="bar"><i id="regBar"></i></div><div class="info" id="regProg"></div>
  <div id="regList"></div>
- <div class="note">⚠ Safari na iPhonu může data v IndexedDB uvolnit při nedostatku úložiště nebo po delší nečinnosti aplikace. Kraj proto před výpravou ověřte (případně stáhněte znovu) a nejlépe aplikaci přidejte na plochu. Vlastní waypointy doporučujeme občas zazálohovat přes Export v záložce Body.</div>
+ <div class="note">⚠ Safari na iPhonu může data v IndexedDB uvolnit při nedostatku úložiště nebo po delší nečinnosti aplikace. Kraj proto před výpravou ověřte (případně stáhněte znovu). Vlastní waypointy doporučujeme občas zazálohovat přes Export GPX v záložce Body.</div>
  <h4>Lokální SRTM (.hgt)</h4>
  <input type="file" id="hgtFile" accept=".hgt" multiple>
  <label class="chk"><input type="checkbox" id="hgtOn"> Použít načtená HGT data</label>
@@ -220,6 +370,28 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
  <label>Teplota u hladiny moře (°C), prázdné = podle měsíce<br><input type="number" id="tref" step="0.5"></label>
 </div></div>
 
+<!-- ÚVODNÍ PRŮVODCE APLIKACÍ (ONBOARDING) -->
+<div id="guideModal" class="modal-bg" hidden><div class="card" style="max-width:600px">
+ <h3>
+  <span style="display:flex;align-items:center;gap:9px">
+   <svg viewBox="0 0 32 32" width="26" height="26" fill="none"><rect x="2" y="2" width="28" height="28" rx="8" fill="#101c2b" stroke="#4fc3f7" stroke-width="2"/><path d="M6 21C10 15 13 13 16 13C19 13 22 16 26 21" stroke="#4fc3f7" stroke-width="2.2" stroke-linecap="round"/><path d="M8 24.5C11.5 20.5 14 19 16 19C18 19 20.5 20.5 24 24.5" stroke="#3ddc8a" stroke-width="1.8" stroke-linecap="round"/><circle cx="22.5" cy="9.5" r="2.3" fill="#ffd54f"/></svg>
+   Vítejte v TERENITY
+  </span>
+  <button id="guideCloseX">✕</button>
+ </h3>
+ <div class="info" style="margin-top:0">Interaktivní terénní simulátor pro plánování výprav, fotografování, hledání objektů v krajině a bivakování v ČR.</div>
+ <div class="guide-grid">
+  <div class="guide-step"><span class="guide-ico">☀</span><div><b>1. Stín &amp; dráha slunce</b><p>Klepnutím na mapu zjistíte, kdy přesně slunce vyjde a zapadne za okolní kopce a kudy půjdou stíny.</p></div></div>
+  <div class="guide-step"><span class="guide-ico">⛰</span><div><b>2. Terén, LIDAR &amp; Mapy.cz</b><p>Kombinuje ČÚZK LIDAR DMR 5G reliéf, satelitní ortofoto, mapové podklady (vč. Mapy.cz) a výškový profil trasy A–B.</p></div></div>
+  <div class="guide-step"><span class="guide-ico">👁</span><div><b>3. Viditelnost až 500 km</b><p>Zobrazí, kam až dohlédnete z rozhledny nebo vrcholu (se započtením zakřivení Země i dohlednosti).</p></div></div>
+  <div class="guide-step"><span class="guide-ico">🌬</span><div><b>4. Závětří &amp; vlastní body</b><p>Najde svahy chráněné před větrem a umožní uložit si vlastní offline waypointy s exportem do GPX.</p></div></div>
+ </div>
+ <div class="row" style="justify-content:space-between;margin-top:12px">
+  <button id="guideDismiss" style="background:transparent;color:var(--mu)">Odmítnout / zavřít</button>
+  <button id="guideStart" class="on">Začít používat TERENITY</button>
+ </div>
+</div></div>
+
 <script>
 'use strict';
 const $=id=>document.getElementById(id),D2R=Math.PI/180,R2D=180/Math.PI,EARTH=6371008.8,CIRC=40075016.686,KC=0.87/(2*EARTH);
@@ -227,15 +399,18 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,pad=n=>String(n).padStart(2,'0');
 const lon2u=l=>(l+180)/360,lat2v=l=>{const s=Math.sin(l*D2R);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
 const u2lon=u=>u*360-180,v2lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v)))*R2D;
 const S={
- basemap:'none',opac:35,contour:0,N:288,offline:false,auto:true,P0:1013.25,Tref:'',oneFinger:'act',slopeThr:25,hgtOn:true,
+ basemap:'none',opac:55,contour:0,N:288,offline:false,auto:true,P0:1013.25,Tref:'',oneFinger:'act',slopeThr:25,hgtOn:true,
  labels:true,detail:'Default',lidarOn:true,lidarOpac:75,lidarBlend:'source-over',hypsoOn:true,windLidar:true,windLidarOpac:80,
- filters:{settlements:true,peaks:true,towers:true,ruins:true,underground:true,waypoints:true}
+ satOn:false,satOpac:55,customTileUrl:'',guideSeen:false,
+ filters:{settlements:true,peaks:true,towers:false,ruins:true,underground:true,waypoints:true}
 };
 try{
  const saved=JSON.parse(localStorage.getItem('tsim-cfg')||'{}');
  Object.assign(S,saved);
  if(saved.detail==='GrayscaleHillshade'&&!saved._v6){S.detail='Default';S.lidarBlend='source-over';S._v6=true;}
- if(saved.filters)S.filters=Object.assign({settlements:true,peaks:true,towers:true,ruins:true,underground:true,waypoints:true},saved.filters);
+ if(saved.filters)S.filters=Object.assign({settlements:true,peaks:true,towers:false,ruins:true,underground:true,waypoints:true},saved.filters);
+ // Rozhledny v popisku jsou vyřešeny přes Mapy.cz / výběr v kartě Viditelnost, na mapě se již necyklí
+ S.filters.towers=false;
 }catch(e){}
 const saveS=()=>{try{localStorage.setItem('tsim-cfg',JSON.stringify(S))}catch(e){}};
 const KRAJE=[
@@ -271,13 +446,41 @@ function toast(t,ms=3500){const e=$('toast');e.textContent=t;e.style.display='bl
 function resize(){DPR=Math.min(window.devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);dirty=true}
 function fit(c){const r=c.getBoundingClientRect();if(r.width<5||r.height<5)return null;c.width=Math.round(r.width*DPR);c.height=Math.round(r.height*DPR);const x=c.getContext('2d');x.setTransform(DPR,0,0,DPR,0,0);return{x,w:r.width,h:r.height}}
 
+/* ---------- Průhledný tooltip při najetí na tlačítka ---------- */
+const tipEl=$('hoverTip');let tipTarget=null;
+document.addEventListener('pointerover',e=>{
+ if(e.pointerType==='touch')return;
+ const el=e.target.closest('[data-tip]');
+ if(!el){tipTarget=null;tipEl.classList.remove('show');return}
+ tipTarget=el;
+ const title=el.dataset.tip,desc=el.dataset.tipDesc||'';
+ tipEl.innerHTML=`<b>${esc(title)}</b>${desc?`<span>${esc(desc)}</span>`:''}`;
+ tipEl.classList.add('show');
+ positionTip(el);
+});
+document.addEventListener('pointerout',e=>{
+ if(!tipTarget)return;
+ const rel=e.relatedTarget&&e.relatedTarget.closest('[data-tip]');
+ if(rel!==tipTarget){tipTarget=null;tipEl.classList.remove('show')}
+});
+function positionTip(el){
+ const r=el.getBoundingClientRect(),tw=tipEl.offsetWidth||220,th=tipEl.offsetHeight||54;
+ let left=r.left+r.width/2-tw/2;
+ let top=r.bottom+8;
+ if(left<8)left=8;
+ if(left+tw>W-8)left=W-tw-8;
+ if(top+th>H-8)top=r.top-th-8;
+ if(top<8)top=8;
+ tipEl.style.left=left+'px';tipEl.style.top=top+'px';
+}
+
 /* ---------- IndexedDB v3 (tiles, regions, poi, waypoints) ---------- */
 let dbp=null;
 function db(){return dbp||(dbp=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB nedostupná'));const r=indexedDB.open('tsim-dem',3);r.onupgradeneeded=()=>{const d=r.result;for(const n of['tiles','poi'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n);if(!d.objectStoreNames.contains('regions'))d.createObjectStore('regions',{keyPath:'id'});if(!d.objectStoreNames.contains('waypoints'))d.createObjectStore('waypoints',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function idb(store,m,fn){const d=await db();return new Promise((res,rej)=>{const t=d.transaction(store,m),st=t.objectStore(store);let out;const rq=fn(st);if(rq)rq.onsuccess=()=>{out=rq.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
 async function loadRegions(){try{regions=await idb('regions','readonly',s=>s.getAll())||[];await loadOfflinePois();await loadWaypoints()}catch(e){regions=[]}renderRegions()}
 
-/* ---------- ČÚZK LIDAR DMR 5G (multi-endpoint ČÚZK + lokální reliéfní filtr) ---------- */
+/* ---------- ČÚZK LIDAR DMR 5G ---------- */
 const lidarImgs=new Map();
 let lidarState={ok:0,err:0,srcName:'',fallback:false};
 function u2wm(u){return(u*2-1)*20037508.342789244}
@@ -324,13 +527,12 @@ function lidarTile(rule,z,x,y){
  return im;
 }
 
-/* Lokální LIDAR-style reliéfní filtr (okamžitě dostupný i při blokaci ČÚZK / offline) */
 let localLidarCvs=null,localLidarCtx=null,localLidarImg=null,localLidarKey='';
 function renderLocalLidarFilter(){
  if(!G)return null;
  const key=`${G.u0}_${G.v0}_${G.nx}_${S.detail}`;
  if(localLidarCvs&&localLidarKey===key)return localLidarCvs;
- const{nx,ny,GX,GY,INV,SL}=G;
+ const{nx,ny,GX,GY,SL}=G;
  if(!localLidarCvs||localLidarCvs.width!==nx||localLidarCvs.height!==ny){
   localLidarCvs=document.createElement('canvas');localLidarCvs.width=nx;localLidarCvs.height=ny;
   localLidarCtx=localLidarCvs.getContext('2d');localLidarImg=localLidarCtx.createImageData(nx,ny);
@@ -401,6 +603,38 @@ function drawLidarLayer(sc,alpha=1,blend='source-over'){
  }
 }
 
+/* ---------- ČÚZK Ortofoto ---------- */
+const orthoImgs=new Map();
+function orthoTile(z,x,y){
+ const k=z+'/'+x+'/'+y;let im=orthoImgs.get(k);
+ if(!im){im=new Image();im.onload=()=>{dirty=true};im.onerror=()=>{im.bad=true};
+  im.src=`https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/${z}/${y}/${x}`;
+  orthoImgs.set(k,im);if(orthoImgs.size>400)orthoImgs.delete(orthoImgs.keys().next().value)}
+ return im}
+function drawOrtho(sc,alpha){
+ if(alpha<=0)return;const tz=clamp(Math.round(V.z),4,19),n=2**tz,ts=sc/n;
+ const xa=Math.max(0,Math.floor((V.u-W/2/sc)*n)),xb=Math.min(n-1,Math.floor((V.u+W/2/sc)*n)),ya=Math.max(0,Math.floor((V.v-H/2/sc)*n)),yb=Math.min(n-1,Math.floor((V.v+H/2/sc)*n));
+ if((xb-xa+1)*(yb-ya+1)>160)return;
+ ctx.save();ctx.globalAlpha=alpha;ctx.imageSmoothingEnabled=true;
+ for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const im=orthoTile(tz,x,y);if(im.complete&&im.naturalWidth)ctx.drawImage(im,(x/n-V.u)*sc+W/2,(y/n-V.v)*sc+H/2,ts+.5,ts+.5)}
+ ctx.restore()}
+
+/* ---------- Vlastní dlaždicová mapa / Mapy.cz (vč. podpory Retina @2x pro čitelné popisky) ---------- */
+const customImgs=new Map();let customWarn=false;
+function resolveCustomUrl(tmpl,z,x,y){
+ let url=tmpl.replace('{z}',z).replace('{x}',x).replace('{y}',y);
+ // Pokud uživatel vložil URL Mapy.cz bez @2x a s /256/, automaticky zachováme jeho URL, ale podpoříme případné {r}
+ if(url.includes('{r}'))url=url.replace('{r}',window.devicePixelRatio>1?'@2x':'');
+ return url;
+}
+function customTile(tmpl,z,x,y){
+ const k=tmpl+z+'/'+x+'/'+y;let im=customImgs.get(k);
+ if(!im){im=new Image();im.onload=()=>{dirty=true};
+  im.onerror=()=>{im.bad=true;if(!customWarn){customWarn=true;toast('Mapy.cz / vlastní mapa se nenačetla – zkontrolujte URL a API klíč v Nastavení.',5000)}};
+  im.src=resolveCustomUrl(tmpl,z,x,y);
+  customImgs.set(k,im);if(customImgs.size>400)customImgs.delete(customImgs.keys().next().value)}
+ return im}
+
 /* ---------- DEM dlaždice (AWS Terrarium) ---------- */
 const demCache=new Map();
 const toF=a=>{const f=new Float32Array(65536);for(let i=0;i<65536;i++)f[i]=a[i]/10;return f};
@@ -469,7 +703,7 @@ function sampleG(x,y,g=G){const nx=g.nx;if(x<0||y<0||x>nx-1||y>g.ny-1)return NaN
 function elevAt(p){if(!G||!p)return NaN;const g=ll2g(p.lat,p.lon);return g.in?sampleG(g.x,g.y):NaN}
 const hav=(a,b)=>{const dl=(b.lat-a.lat)*D2R,dn=(b.lon-a.lon)*D2R,q=Math.sin(dl/2)**2+Math.cos(a.lat*D2R)*Math.cos(b.lat*D2R)*Math.sin(dn/2)**2;return 2*EARTH*Math.asin(Math.sqrt(q))};
 
-/* ---------- POI: města, obce, vrcholy, rozhledny, zříceniny, jeskyně/podzemí ---------- */
+/* ---------- POI: města, obce, vrcholy, rozhledny (jen pro rozbalovací seznam), zříceniny, podzemí ---------- */
 function parseOverpassPois(data){
  const out=[];if(!data||!data.elements)return out;
  for(const el of data.elements){
@@ -531,6 +765,93 @@ function updateTowerSelect(){
  if(cur&&towers.some(t=>t.id===cur))selEl.value=cur;
 }
 
+/* ---------- Vyhledávání místa (Nominatim + lokální POI/waypointy + souřadnice) ---------- */
+let searchT=null,searchAbort=null;
+function showSearchResults(items){
+ const box=$('searchRes');
+ if(!items.length){box.style.display='none';box.innerHTML='';return}
+ box.innerHTML=items.map((it,idx)=>`<div class="sr-item" data-sr="${idx}"><b>${esc(it.title)}</b><small>${esc(it.sub)}</small></div>`).join('');
+ box._items=items;
+ box.style.display='block';
+}
+function goToLocation(lat,lon,zoom=13,label=''){
+ V.u=lon2u(lon);V.v=lat2v(lat);V.z=zoom;
+ sel={lat,lon};
+ if(mode===3)obs=sel;
+ hzStale=true;onSel();buildGrid();
+ if(label)toast(`Přesunuto: ${label}`,2800);
+}
+async function runSearch(q){
+ const raw=q.trim();
+ $('searchClr').style.display=raw?'block':'none';
+ if(!raw){showSearchResults([]);return}
+ // Podpora přímého zadání souřadnic (např. 49.1234, 14.5678)
+ const cm=/^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(raw);
+ if(cm){
+  const lat=parseFloat(cm[1]),lon=parseFloat(cm[2]);
+  if(lat>=-90&&lat<=90&&lon>=-180&&lon<=180){
+   showSearchResults([{title:`Souřadnice ${lat.toFixed(5)}, ${lon.toFixed(5)}`,sub:'Přímý přechod na GPS souřadnice',lat,lon,zoom:14}]);
+   return;
+  }
+ }
+ const ql=raw.toLowerCase();
+ const local=[];
+ for(const w of waypoints){
+  if(w.name.toLowerCase().includes(ql)||(w.note&&w.note.toLowerCase().includes(ql))){
+   local.push({title:`${WP_ICONS[w.cat]||'📌'} ${w.name}`,sub:`Vlastní bod · ${w.lat.toFixed(4)}, ${w.lon.toFixed(4)}`,lat:w.lat,lon:w.lon,zoom:14.5});
+  }
+ }
+ for(const p of pois){
+  if(p.name.toLowerCase().includes(ql)){
+   local.push({title:p.name,sub:`${p.kind==='peak'?'Vrchol':p.kind==='tower'?'Rozhledna':p.kind==='ruin'?'Zřícenina':p.kind==='underground'?'Podzemí':'Obec / město'}${p.ele?' · '+Math.round(p.ele)+' m n. m.':''}`,lat:p.lat,lon:p.lon,zoom:13.5});
+   if(local.length>=6)break;
+  }
+ }
+ if(local.length)showSearchResults(local.slice(0,6));
+ if(S.offline||raw.length<2)return;
+ searchAbort&&searchAbort.abort();
+ searchAbort=new AbortController();
+ try{
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=cz,sk,at,de,pl&accept-language=cs&limit=6&q=${encodeURIComponent(raw)}`,{signal:searchAbort.signal});
+  if(!r.ok)return;
+  const arr=await r.json();
+  const remote=arr.map(x=>{
+   const parts=(x.display_name||'').split(',').map(s=>s.trim());
+   return{title:parts[0]||raw,sub:parts.slice(1,4).join(', '),lat:parseFloat(x.lat),lon:parseFloat(x.lon),zoom:x.type==='city'||x.type==='town'?12:13.5};
+  });
+  const combined=[...local,...remote].slice(0,8);
+  showSearchResults(combined);
+ }catch(e){}
+}
+$('searchInp').addEventListener('input',e=>{
+ clearTimeout(searchT);
+ searchT=setTimeout(()=>runSearch(e.target.value),320);
+});
+$('searchInp').addEventListener('keydown',e=>{
+ if(e.key==='Enter'){
+  const box=$('searchRes');
+  if(box._items&&box._items.length){
+   const it=box._items[0];
+   goToLocation(it.lat,it.lon,it.zoom,it.title);
+   box.style.display='none';
+  }else runSearch($('searchInp').value);
+ }else if(e.key==='Escape'){$('searchRes').style.display='none'}
+});
+$('searchClr').onclick=()=>{$('searchInp').value='';$('searchClr').style.display='none';showSearchResults([])};
+$('searchRes').onclick=e=>{
+ const row=e.target.closest('[data-sr]');
+ if(!row)return;
+ const it=$('searchRes')._items[+row.dataset.sr];
+ if(it){
+  $('searchInp').value=it.title;
+  $('searchRes').style.display='none';
+  goToLocation(it.lat,it.lon,it.zoom,it.title);
+ }
+};
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest('#searchBox'))$('searchRes').style.display='none';
+});
+
 /* ---------- vlastní waypointy (IndexedDB) ---------- */
 async function loadWaypoints(){
  try{waypoints=await idb('waypoints','readonly',s=>s.getAll())||[]}catch(e){waypoints=[]}
@@ -545,15 +866,15 @@ function renderWaypoints(){
    <span><b>${ic} ${esc(w.name)}</b> · ${w.ele!=null?Math.round(w.ele)+' m':'—'}<br>
    <small style="color:#8b98a5">${w.lat.toFixed(5)}, ${w.lon.toFixed(5)}${w.note?' · '+esc(w.note):''}</small></span>
    <span>
-    <button data-wp-go="${w.id}" title="Přejít na bod">🎯</button>
-    <button data-wp-del="${w.id}" title="Smazat">✕</button>
+    <button data-wp-go="${w.id}" data-tip="Přejít na bod" data-tip-desc="Vycentruje mapu na tento uložený bod.">🎯</button>
+    <button data-wp-del="${w.id}" data-tip="Smazat bod" data-tip-desc="Odstraní tento bod z offline seznamu.">✕</button>
    </span>
   </div>`;
  }).join('');
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function addWaypoint(pt){
- if(!pt){toast('Nejprve klepněte na mapu nebo použijte GPS.');return}
+ if(!pt){toast('Nejprve klepněte na mapu nebo zapněte GPS.');return}
  const raw=$('wpName').value.trim(),cat=$('wpCat').value,note=$('wpNote').value.trim();
  const name=raw||`Bod ${waypoints.length+1}`;
  const h=elevAt(pt);
@@ -570,11 +891,11 @@ async function delWaypoint(id){
 }
 function exportWaypoints(){
  if(!waypoints.length){toast('Nemáte žádné uložené body k exportu.');return}
- const gpx=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TerenSimulatorCR">\n`+
+ const gpx=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TERENITY">\n`+
   waypoints.map(w=>`  <wpt lat="${w.lat.toFixed(6)}" lon="${w.lon.toFixed(6)}">${w.ele!=null?`<ele>${w.ele}</ele>`:''}<name>${esc(w.name)}</name>${w.note?`<desc>${esc(w.note)}</desc>`:''}<type>${esc(w.cat)}</type></wpt>`).join('\n')+
   `\n</gpx>`;
  const blob=new Blob([gpx],{type:'application/gpx+xml'});
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`waypointy-teren-${new Date().toISOString().slice(0,10)}.gpx`;a.click();
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`terenity-waypointy-${new Date().toISOString().slice(0,10)}.gpx`;a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 async function importWaypoints(file){
@@ -671,7 +992,7 @@ function drawHorizon(){
  const sp=sunPos(simDate(+$('time').value).getTime(),sel.lat,sel.lon),ap=sp.alt+refr(sp.alt);
  if(ap>ymin){x.beginPath();x.arc(X(sp.az),Y(ap),6,0,7);x.fillStyle=visAlt(sp.alt)>hzAt(sp.az)?'#ffeb3b':'#b71c1c';x.fill();x.strokeStyle='#fff';x.stroke()}}
 
-/* ---------- režim 2: statistiky a profil (+ LIDAR DMR 5G zpřesnění) ---------- */
+/* ---------- režim 2: statistiky a profil ---------- */
 function computeStats(){
  const{H,SL,nx}=G,{i0,i1,j0,j1}=G.vp;let mn=1e9,mx=-1e9,sum=0,c=0,ms=0;
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*nx+i,h=H[k];if(h<mn)mn=h;if(h>mx)mx=h;sum+=h;c++;if(SL[k]>ms)ms=SL[k]}
@@ -724,7 +1045,7 @@ function profPointer(e){
  profHover={d:PR.len*f,lat:A.lat+(B.lat-A.lat)*f,lon:A.lon+(B.lon-A.lon)*f};
  $('profTip').textContent=`${(PR.len*f/1000).toFixed(2)} km · ${PR.z[i].toFixed(0)} m n. m. · sklon ${sl.toFixed(1)} %`;drawProfile();dirty=true}
 
-/* ---------- režim 3: viditelnost (lokální i velký dosah z rozhleden) ---------- */
+/* ---------- režim 3: viditelnost (lokální i až 500 km na Alpy) ---------- */
 function runViewshedOn(g){
  const o=ll2g(obs.lat,obs.lon,g);if(!o||!o.in)return null;
  const{nx,ny,H,dx}=g,hO=+$('obsH').value,hT=+$('tgtH').value,Rm=+$('vsR').value*1000,rc=Rm/dx,eye=sampleG(o.x,o.y,g)+hO,vs=new Uint8Array(nx*ny);
@@ -743,7 +1064,8 @@ function runViewshedOn(g){
  return{eye,hO,vis,tot,far,dx};
 }
 function renderVsInfo(r){
- const visTxt=wx&&typeof wx.visibility==='number'?` · meteorologická dohlednost: <b>${(wx.visibility/1000).toFixed(1)} km</b>`:'';
+ const visKm=wx&&typeof wx.visibility==='number'?(wx.visibility/1000):null;
+ const visTxt=visKm!=null?` · meteorologická dohlednost: <b>${visKm.toFixed(1)} km</b>${visKm>40?' (výborná dohlednost pro dálkové výhledy)':''}`:'';
  $('vsInfo').innerHTML=`Pozorovatel ${r.eye-r.hO>0?(r.eye-r.hO).toFixed(0):'0'} m n. m. (+${r.hO} m)<br>Viditelné: <b>${(100*r.vis/Math.max(1,r.tot)).toFixed(0)} %</b> okruhu (${(r.vis*r.dx*r.dx/1e6).toFixed(1)} km² z ${(r.tot*r.dx*r.dx/1e6).toFixed(1)} km²)<br>Nejvzdálenější viditelný bod: <b>${(r.far/1000).toFixed(2)} km</b>${visTxt}`;
 }
 async function ensureWideViewshed(){
@@ -756,7 +1078,8 @@ async function ensureWideViewshed(){
  }
  if(wideBusy)return;wideBusy=true;
  try{
-  const res=await makeGrid(uObs,vObs,side,260,11);
+  const maxZ=Rm>200000?9:Rm>60000?10:11;
+  const res=await makeGrid(uObs,vObs,side,280,maxZ);
   if(res.grid&&obs){GW=res.grid;const r=runViewshedOn(GW);if(r)renderVsInfo(r);dirty=true}
  }catch(e){}
  wideBusy=false;
@@ -824,10 +1147,27 @@ function renderGrid(){
 const baseImgs=new Map();
 function baseTile(src,z,x,y){const k=S.basemap+z+'/'+x+'/'+y;let im=baseImgs.get(k);if(!im){im=new Image();im.onload=()=>{dirty=true};im.onerror=()=>{im.bad=true};im.src=BASES[src].url(z,x,y);baseImgs.set(k,im);if(baseImgs.size>400)baseImgs.delete(baseImgs.keys().next().value)}return im}
 function drawBase(sc){
+ if(S.basemap==='custom'){
+  if(!S.customTileUrl||!/\{z\}/.test(S.customTileUrl)||!/\{x\}/.test(S.customTileUrl)||!/\{y\}/.test(S.customTileUrl))return;
+  const tz=clamp(Math.round(V.z),2,19),n=2**tz,ts=sc/n,xa=Math.max(0,Math.floor((V.u-W/2/sc)*n)),xb=Math.min(n-1,Math.floor((V.u+W/2/sc)*n)),ya=Math.max(0,Math.floor((V.v-H/2/sc)*n)),yb=Math.min(n-1,Math.floor((V.v+H/2/sc)*n));
+  if((xb-xa+1)*(yb-ya+1)>100)return;
+  ctx.save();
+  ctx.globalAlpha=S.opac/100;
+  // V záložce Stín prolneme podklad Mapy.cz tak, aby stíny i názvy míst zůstaly krásně čitelné
+  if(mode===1)ctx.globalCompositeOperation='screen';
+  ctx.imageSmoothingEnabled=true;
+  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const im=customTile(S.customTileUrl,tz,x,y);if(im.complete&&im.naturalWidth)ctx.drawImage(im,(x/n-V.u)*sc+W/2,(y/n-V.v)*sc+H/2,ts+.5,ts+.5)}
+  ctx.restore();
+  return;
+ }
  const src=BASES[S.basemap],tz=clamp(Math.round(V.z),2,src.max),n=2**tz,ts=sc/n,xa=Math.max(0,Math.floor((V.u-W/2/sc)*n)),xb=Math.min(n-1,Math.floor((V.u+W/2/sc)*n)),ya=Math.max(0,Math.floor((V.v-H/2/sc)*n)),yb=Math.min(n-1,Math.floor((V.v+H/2/sc)*n));
- if((xb-xa+1)*(yb-ya+1)>100)return;ctx.globalAlpha=S.opac/100;
+ if((xb-xa+1)*(yb-ya+1)>100)return;
+ ctx.save();
+ ctx.globalAlpha=S.opac/100;
+ if(mode===1)ctx.globalCompositeOperation='screen';
  for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const im=baseTile(S.basemap,tz,x,y);if(im.complete&&im.naturalWidth)ctx.drawImage(im,(x/n-V.u)*sc+W/2,(y/n-V.v)*sc+H/2,ts+.5,ts+.5)}
- ctx.globalAlpha=1}
+ ctx.restore();
+}
 function dot(x,y,r,fill,stroke,lw=2){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}
 function pin(p,txt,col){const[x,y]=ll2s(p.lat,p.lon);dot(x,y,12,col,'#fff');ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,y+.5);return[x,y]}
 function arrow(x,y,az,len){const a=az*D2R,dx=Math.sin(a),dy=-Math.cos(a),x2=x+dx*len,y2=y+dy*len;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.moveTo(x2,y2);ctx.lineTo(x2-dx*8+dy*5,y2-dy*8-dx*5);ctx.moveTo(x2,y2);ctx.lineTo(x2-dx*8-dy*5,y2-dy*8+dx*5);ctx.stroke()}
@@ -851,11 +1191,12 @@ function drawLabels(){
   }
  }
  if(!pois.length)return;
+ // Rozhledny (p.kind==='tower') se už na mapě nevykreslují (jsou v popisu Mapy.cz a v dropdownu Viditelnost)
  const vis=pois.filter(p=>{
+  if(p.kind==='tower')return false;
   if(p.kind==='city')return F.settlements&&z>=7;
   if(p.kind==='town')return F.settlements&&z>=9;
   if(p.kind==='village')return F.settlements&&z>=11.5;
-  if(p.kind==='tower')return F.towers&&z>=10;
   if(p.kind==='ruin')return F.ruins&&z>=11;
   if(p.kind==='underground')return F.underground&&z>=11.5;
   return F.peaks&&z>=11.5;
@@ -866,7 +1207,6 @@ function drawLabels(){
   let lbl=p.name,fs=11,col='#e6edf3',offY=0,dotCol=null;
   if(p.kind==='city'){fs=14;col='#ffffff'}
   else if(p.kind==='town'){fs=12.5;col='#f0f6fc'}
-  else if(p.kind==='tower'){fs=11.5;col='#ffd54f';lbl='🗼 '+p.name+(p.ele?` (${Math.round(p.ele)} m)`:'');offY=-10;dotCol='#ffd54f'}
   else if(p.kind==='ruin'){fs=11;col='#ffab91';lbl='🏰 '+p.name;offY=-10;dotCol='#ff8a65'}
   else if(p.kind==='underground'){fs=11;col='#ce93d8';lbl='🕳 '+p.name;offY=-10;dotCol='#ba68c8'}
   else if(p.kind==='peak'){fs=11;col='#a5d6a7';lbl='▲ '+p.name+(p.ele?` ${Math.round(p.ele)} m`:'');offY=-9;dotCol='#81c784'}
@@ -885,8 +1225,15 @@ function drawLabels(){
 function draw(){
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#0d1117';ctx.fillRect(0,0,W,H);const sc=scale();
  if(mode===4&&S.windLidar)drawLidarLayer(sc,S.windLidarOpac/100,'source-over');
- if(G&&G.cvs){ctx.imageSmoothingEnabled=true;ctx.drawImage(G.cvs,(G.u0-V.u)*sc+W/2,(G.v0-V.v)*sc+H/2,G.nx*G.cu*sc,G.ny*G.cu*sc)}
+ const satActive=mode===2&&S.satOn&&!S.offline;
+ if(satActive)drawOrtho(sc,S.satOpac/100);
+ if(G&&G.cvs){
+  ctx.imageSmoothingEnabled=true;
+  if(satActive){ctx.save();ctx.globalAlpha=.55;ctx.globalCompositeOperation='multiply';ctx.drawImage(G.cvs,(G.u0-V.u)*sc+W/2,(G.v0-V.v)*sc+H/2,G.nx*G.cu*sc,G.ny*G.cu*sc);ctx.restore()}
+  else ctx.drawImage(G.cvs,(G.u0-V.u)*sc+W/2,(G.v0-V.v)*sc+H/2,G.nx*G.cu*sc,G.ny*G.cu*sc)
+ }
  if(mode===3&&GW&&GW.cvs){ctx.imageSmoothingEnabled=true;ctx.drawImage(GW.cvs,(GW.u0-V.u)*sc+W/2,(GW.v0-V.v)*sc+H/2,GW.nx*GW.cu*sc,GW.ny*GW.cu*sc)}
+ // Mapový podklad (vč. Mapy.cz) funguje ve všech kartách (Stín, Terén, Viditelnost, Závětří, Body)
  if(S.basemap!=='none'&&!S.offline)drawBase(sc);
  if(mode===2&&S.lidarOn){
   const bl=(!S.hypsoOn&&S.basemap==='none')?'source-over':S.lidarBlend;
@@ -916,7 +1263,7 @@ function recompute(){
 function reqRecompute(){needRecompute=true;dirty=true}
 function frame(){if(needRecompute){needRecompute=false;try{recompute()}catch(e){toast('Chyba výpočtu: '+e.message,5000)}}if(dirty){dirty=false;draw()}requestAnimationFrame(frame)}
 
-/* ---------- teplota a tlak ---------- */
+/* ---------- teplota a tlak (přehledný formát) ---------- */
 const pStd=h=>Math.pow(1-(0.0065*h)/288.15,5.255);
 const REFT=[0.5,1.5,5.5,10.5,15.5,18.5,20.5,20.5,15.5,10.5,5.5,1.5];
 function model(h){const P0=+S.P0||1013.25,month=(dateParts()[1]||1)-1,tr=S.Tref===''||S.Tref==null||isNaN(+S.Tref)?REFT[month]:+S.Tref;return{T:tr-0.0065*h,P:P0*pStd(h)}}
@@ -927,11 +1274,37 @@ async function fetchWx(){
  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}&current=temperature_2m,surface_pressure,relative_humidity_2m,wind_speed_10m,wind_direction_10m,visibility`,{signal:wxCtl.signal});if(!r.ok)throw new Error('http');const j=await r.json();if(p===sel&&j.current)wx={...j.current,elev:j.elevation}}catch(e){if(p===sel)wx=null}
  clearTimeout(to);updateStatus();if(mode===3&&obs)reqRecompute()}
 function updateStatus(){
- const el=$('status');if(!sel){el.innerHTML='Klepněte na mapu pro výběr bodu.'+(gps?` · GPS ±${Math.round(gps.acc)} m`:'');return}
- const h=elevAt(sel);let T,P,src,extra='';const hh=isNaN(h)?0:h,m=model(hh);T=m.T;P=m.P;src='model';
- if(wx&&typeof wx.temperature_2m==='number'){const eo=typeof wx.elev==='number'?wx.elev:hh;T=wx.temperature_2m+0.0065*(eo-hh);P=typeof wx.surface_pressure==='number'?wx.surface_pressure*pStd(hh)/pStd(eo):P;src='Open-Meteo';extra=` · ${wx.relative_humidity_2m}\u00a0% · vítr ${wx.wind_speed_10m}\u00a0km/h z ${wx.wind_direction_10m}°`}
- else if(!S.offline)src='model (čekám na síť)';else src='model (offline)';
- el.innerHTML=`📍 ${sel.lat.toFixed(5)}, ${sel.lon.toFixed(5)} · <b>${isNaN(h)?'—':h.toFixed(0)} m n. m.</b>${gps?` · GPS ±${Math.round(gps.acc)} m`:''}<br><b>${T.toFixed(1)} °C</b> · <b>${P.toFixed(0)} hPa</b>${extra} <span style="color:#8b98a5">(${src})</span>`}
+ const el=$('status');
+ if(!sel){
+  el.innerHTML=`<div class="st-loc"><span>Klepněte na mapu pro výběr bodu.</span>${gps?`<span class="st-pill">🛰 GPS <b>±${Math.round(gps.acc)} m</b></span>`:''}</div>`;
+  return;
+ }
+ const h=elevAt(sel);const hh=isNaN(h)?0:h,m=model(hh);
+ let T=m.T,P=m.P,src='model';
+ let chips=`<span class="wx-chip">🌡 <b>${T.toFixed(1)} °C</b></span><span class="wx-chip">🧭 <b>${P.toFixed(0)} hPa</b></span>`;
+ if(wx&&typeof wx.temperature_2m==='number'){
+  const eo=typeof wx.elev==='number'?wx.elev:hh;
+  T=wx.temperature_2m+0.0065*(eo-hh);
+  P=typeof wx.surface_pressure==='number'?wx.surface_pressure*pStd(hh)/pStd(eo):P;
+  src='Open-Meteo';
+  chips=`<span class="wx-chip">🌡 <b>${T.toFixed(1)} °C</b></span>`+
+        `<span class="wx-chip">🧭 <b>${P.toFixed(0)} hPa</b></span>`+
+        `<span class="wx-chip">💧 <b>${wx.relative_humidity_2m} %</b></span>`+
+        `<span class="wx-chip">💨 <b>${wx.wind_speed_10m} km/h</b> (${windName(wx.wind_direction_10m)} ${wx.wind_direction_10m}°)</span>`;
+  if(typeof wx.visibility==='number'){
+   chips+=`<span class="wx-chip">👁 Dohlednost <b>${(wx.visibility/1000).toFixed(0)} km</b></span>`;
+  }
+ }else{
+  src=S.offline?'model offline':'načítám počasí…';
+ }
+ el.innerHTML=`
+  <div class="st-loc">
+   <span class="st-pill">📍 <b>${sel.lat.toFixed(5)}, ${sel.lon.toFixed(5)}</b></span>
+   <span class="st-pill">⛰ <b>${isNaN(h)?'—':h.toFixed(0)+' m n. m.'}</b></span>
+   ${gps?`<span class="st-pill">🛰 GPS <b>±${Math.round(gps.acc)} m</b></span>`:''}
+  </div>
+  <div class="st-wx">${chips}<span class="wx-chip" style="color:var(--mu);border-style:dashed">${src}</span></div>`;
+}
 
 /* ---------- gesta ---------- */
 const ptrs=new Map();let gs=null;
@@ -969,15 +1342,29 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAround(e.clientX,e.clientY,-e.deltaY*(e.deltaMode?0.03:0.0016));updateTowerSelect();scheduleGrid()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
-/* ---------- GPS ---------- */
-function locate(){
+/* ---------- GPS (zapnutí i vypnutí modrého kruhu polohy) ---------- */
+function toggleGps(){
+ if(gps){
+  gps=null;
+  $('fGps').classList.remove('gps-active');
+  updateStatus();
+  dirty=true;
+  toast('Zobrazení GPS polohy vypnuto.');
+  return;
+ }
  if(!navigator.geolocation){toast('Tento prohlížeč nepodporuje geolokaci.');return}
  if(!window.isSecureContext)toast('Poloha vyžaduje zabezpečený kontext (HTTPS nebo localhost).',5000);else toast('Hledám polohu GPS…',20000);
  navigator.geolocation.getCurrentPosition(p=>{
-  gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};V.u=lon2u(gps.lon);V.v=lat2v(gps.lat);if(V.z<12)V.z=13;
-  sel={lat:gps.lat,lon:gps.lon};if(mode===3)obs=sel;hzStale=true;onSel();toast(`Poloha nalezena: ±${Math.round(gps.acc)} m`);buildGrid()},
-  err=>{toast(err.code===1?'Přístup k poloze byl zamítnut. Povolte polohu pro tento web v nastavení prohlížeče / systému.':err.code===2?'Poloha není dostupná (slabý signál GPS nebo vypnuté služby určování polohy).':err.code===3?'Vypršel časový limit při zjišťování polohy. Zkuste to venku s výhledem na oblohu.':'Polohu se nepodařilo zjistit.',6000)},
-  {enableHighAccuracy:true,timeout:15000,maximumAge:0})}
+  gps={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};
+  $('fGps').classList.add('gps-active');
+  V.u=lon2u(gps.lon);V.v=lat2v(gps.lat);if(V.z<12)V.z=13;
+  sel={lat:gps.lat,lon:gps.lon};if(mode===3)obs=sel;hzStale=true;onSel();
+  toast(`Poloha nalezena: ±${Math.round(gps.acc)} m (opětovným kliknutím na 📍 kruh vypnete)`);
+  buildGrid();
+ },
+ err=>{toast(err.code===1?'Přístup k poloze byl zamítnut. Povolte polohu pro tento web v nastavení prohlížeče.':err.code===2?'Poloha není dostupná (slabý signál GPS).':err.code===3?'Vypršel časový limit při zjišťování polohy.':'Polohu se nepodařilo zjistit.',6000)},
+ {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
 
 /* ---------- offline správa (vč. POI kraje) ---------- */
 let dlAbort=false,dlBusy=false;
@@ -1036,13 +1423,25 @@ async function loadHgt(files){
  renderHgt();buildGrid()}
 function renderHgt(){$('hgtList').innerHTML=hgts.length?hgts.map(h=>`${h.name} (${h.n}×${h.n}, ${h.lat}°N ${h.lon}°E) <a href="#" data-hgt="${h.name}" style="color:#ef9a9a">odebrat</a>`).join('<br>'):'Žádný soubor není načten.'}
 
+/* ---------- Úvodní průvodce ---------- */
+function closeGuide(){
+ $('guideModal').hidden=true;
+ S.guideSeen=true;
+ saveS();
+}
+$('brand').onclick=()=>{$('guideModal').hidden=false};
+$('openGuideBtn').onclick=()=>{$('settings').hidden=true;$('guideModal').hidden=false};
+$('guideCloseX').onclick=closeGuide;
+$('guideDismiss').onclick=closeGuide;
+$('guideStart').onclick=closeGuide;
+
 /* ---------- UI ---------- */
 function setMode(m){mode=m;document.body.dataset.m=m;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));if(m===3)updateTowerSelect();reqRecompute();setTimeout(()=>{if(m===1)drawHorizon();if(m===2)drawProfile()},60)}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setMode(+b.dataset.m));
 $('grab').onclick=()=>$('sheet').classList.toggle('min');
 $('fZi').onclick=()=>{zoomAround(W/2,H/2,.7);scheduleGrid()};$('fZo').onclick=()=>{zoomAround(W/2,H/2,-.7);scheduleGrid()};
-$('fGps').onclick=locate;$('fRe').onclick=()=>buildGrid();$('fSet').onclick=()=>{$('settings').hidden=false};$('closeSet').onclick=()=>{$('settings').hidden=true};
-function syncPan(){$('fPan').textContent=S.oneFinger==='pan'?'✋':'☝';$('fPan').title=S.oneFinger==='pan'?'1 prst: posun mapy':'1 prst: výběr bodu'}
+$('fGps').onclick=toggleGps;$('fRe').onclick=()=>buildGrid();$('fSet').onclick=()=>{$('settings').hidden=false};$('closeSet').onclick=()=>{$('settings').hidden=true};
+function syncPan(){$('fPan').textContent=S.oneFinger==='pan'?'✋':'☝';$('fPan').dataset.tip=S.oneFinger==='pan'?'1 prst: posun mapy':'1 prst: výběr bodu'}
 $('fPan').onclick=()=>{S.oneFinger=S.oneFinger==='pan'?'act':'pan';saveS();syncPan();toast(S.oneFinger==='pan'?'1 prst = posun mapy (výběr bodu vypnut)':'1 prst = výběr bodu (posun dvěma prsty)')};
 const tl=()=>{const m=+$('time').value;$('tlabel').textContent=pad(Math.floor(m/60))+':'+pad(m%60)};
 $('time').oninput=()=>{tl();reqRecompute()};
@@ -1067,14 +1466,11 @@ $('towerSel').onchange=()=>{
  const t=pois.find(p=>p.id===id);if(!t)return;
  obs={lat:t.lat,lon:t.lon};sel=obs;
  V.u=lon2u(t.lon);V.v=lat2v(t.lat);
- const th=t.th||18;$('obsH').value=clamp(th,0,60);$('obsV').textContent=$('obsH').value;
- if(+$('vsR').value<15){$('vsR').value=25;$('rngV').textContent='25'}
+ const th=t.th||18;$('obsH').value=clamp(th,0,400);$('obsV').textContent=$('obsH').value;
+ if(+$('vsR').value<15){$('vsR').value=50;$('rngV').textContent='50'}
  onSel();buildGrid();
 };
 $('towerRefresh').onclick=()=>{if(S.offline)toast('V offline režimu se používají uložené rozhledny.');else{toast('Načítám objekty v okolí…',2500);fetchPoisViewport(true)}};
-$('poiFetchNow').onclick=()=>{if(S.offline)toast('V offline režimu se používají uložené body.');else{toast('Načítám objekty v okolí…',2500);fetchPoisViewport(true)}};
-function syncFilterChips(){document.querySelectorAll('#poiFilters .chip').forEach(b=>{b.classList.toggle('on',!!S.filters[b.dataset.f])})}
-$('poiFilters').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.f;S.filters[k]=!S.filters[k];saveS();syncFilterChips();dirty=true};
 $('wpAddSel').onclick=()=>addWaypoint(sel);
 $('wpAddGps').onclick=()=>addWaypoint(gps);
 $('wpExport').onclick=exportWaypoints;
@@ -1087,10 +1483,16 @@ $('wpList').onclick=e=>{
 };
 function setWind(v){wind=((+v%360)+360)%360;$('windR').value=wind;$('windV').textContent=`${Math.round(wind)}° (${windName(wind)})`;reqRecompute()}
 $('windR').oninput=()=>setWind($('windR').value);$('shDist').onchange=reqRecompute;
-DIRS.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d;b.style.minWidth='44px';b.onclick=()=>setWind(i*45);$('windQ').appendChild(b)});
+DIRS.forEach((d,i)=>{const b=document.createElement('button');b.textContent=d;b.style.minWidth='42px';b.dataset.tip=`Vítr ze směru ${d}`;b.dataset.tipDesc=`Nastaví směr větru na ${i*45}° (${d}).`;b.onclick=()=>setWind(i*45);$('windQ').appendChild(b)});
 $('wxWind').onclick=()=>{if(wx&&typeof wx.wind_direction_10m==='number'){setWind(wx.wind_direction_10m);toast(`Vítr z Open-Meteo: ${wx.wind_direction_10m}°, ${wx.wind_speed_10m} km/h`)}else toast('Aktuální vítr z Open-Meteo není k dispozici (vyberte bod na mapě a buďte online).')};
 $('labelsOn').onchange=()=>{S.labels=$('labelsOn').checked;saveS();dirty=true;if(S.labels&&!S.offline)fetchPoisViewport()};
-$('basemap').onchange=()=>{S.basemap=$('basemap').value;saveS();dirty=true};
+function syncBasemapSelects(){$('basemap').value=S.basemap;$('quickBasemap').value=S.basemap}
+$('basemap').onchange=()=>{S.basemap=$('basemap').value;saveS();syncBasemapSelects();dirty=true};
+$('quickBasemap').onchange=()=>{S.basemap=$('quickBasemap').value;saveS();syncBasemapSelects();dirty=true};
+$('customTileUrl').onchange=()=>{S.customTileUrl=$('customTileUrl').value.trim();customWarn=false;saveS();dirty=true};
+$('satOn').onchange=()=>{S.satOn=$('satOn').checked;saveS();dirty=true};
+$('satOpac').oninput=()=>{S.satOpac=+$('satOpac').value;$('satOpacV').textContent=S.satOpac;saveS();dirty=true};
+document.querySelectorAll('#vsRQuick [data-r]').forEach(b=>{b.onclick=()=>{$('vsR').value=b.dataset.r;$('rngV').textContent=b.dataset.r;reqRecompute()}});
 $('opac').oninput=()=>{S.opac=+$('opac').value;$('opacV').textContent=S.opac;saveS();dirty=true};
 $('contour').onchange=()=>{S.contour=+$('contour').value;saveS();reqRecompute()};
 $('gridN').onchange=()=>{S.N=+$('gridN').value;saveS();buildGrid()};
@@ -1110,12 +1512,13 @@ window.addEventListener('online',()=>{if(!S.offline)buildGrid()});
 
 /* ---------- start ---------- */
 (function init(){
- resize();setNow();tl();syncPan();syncFilterChips();
+ resize();setNow();tl();syncPan();
  $('labelsOn').checked=S.labels;$('lidarOn').checked=S.lidarOn;$('lidarStyle').value=S.detail;$('lidarOpac').value=S.lidarOpac;$('lidarOpacV').textContent=S.lidarOpac;$('lidarBlend').value=S.lidarBlend;$('hypsoOn').checked=S.hypsoOn;$('windLidar').checked=S.windLidar;$('windLidarOpac').value=S.windLidarOpac;$('windLidarOpacV').textContent=S.windLidarOpac;
- $('basemap').value=S.basemap;$('opac').value=S.opac;$('opacV').textContent=S.opac;$('contour').value=S.contour;$('gridN').value=S.N;$('autoGrid').checked=S.auto;$('offline').checked=S.offline;$('hgtOn').checked=S.hgtOn;$('p0').value=S.P0;$('tref').value=S.Tref;$('slopeThr').value=S.slopeThr;
+ $('satOn').checked=S.satOn;$('satOpac').value=S.satOpac;$('satOpacV').textContent=S.satOpac;$('customTileUrl').value=S.customTileUrl;syncBasemapSelects();$('opac').value=S.opac;$('opacV').textContent=S.opac;$('contour').value=S.contour;$('gridN').value=S.N;$('autoGrid').checked=S.auto;$('offline').checked=S.offline;$('hgtOn').checked=S.hgtOn;$('p0').value=S.P0;$('tref').value=S.Tref;$('slopeThr').value=S.slopeThr;
  setWind(270);regEstimate();renderHgt();loadRegions().then(()=>{if(S.offline)buildGrid()});
  updateLidarBadge();requestAnimationFrame(frame);buildGrid();
- toast('Tip: v záložce Body můžete filtrovat rozhledny, zříceniny i podzemí a ukládat vlastní waypointy.',6000)})();
+ if(!S.guideSeen)$('guideModal').hidden=false;
+})();
 </script>
 </body>
 </html>
